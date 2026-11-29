@@ -1,0 +1,176 @@
+<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>복습 week-02-2 · 함수·제어 흐름·소유권 정리와 실습 | Rust 48일 강좌</title>
+<link rel="stylesheet" href="../style.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard/dist/web/static/pretendard.css">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/atom-one-dark.min.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/languages/rust.min.js"></script>
+<script>document.addEventListener('DOMContentLoaded',()=>hljs.highlightAll());</script>
+</head><body>
+<header class="hero"><div class="wrap"><span class="badge">🦀 복습 week-02-2 · 2주차</span><h1>함수·제어 흐름·소유권 정리와 실습</h1><p>Day 4–8 · 예상 학습 시간 20~30분 · 2026-11-29</p>
+<div class="progress"><div style="width:6%"></div></div></div></header>
+<main class="wrap">
+<section class="card goal"><h2>오늘의 목표</h2>
+<ul>
+<li>Day 4–8에서 배운 함수, 제어 흐름, 소유권, 참조를 한자리에 정리한다.</li>
+<li>표현식과 구문, move·copy·clone, 불변·가변 빌림 규칙을 예제로 다시 확인한다.</li>
+<li>종합 실습 세 문제와 빌림 퀴즈를 직접 풀어 본다.</li>
+</ul>
+</section>
+
+<section class="card"><h2>이번 주 정리</h2>
+<p class="callout">다루는 강의:
+<a href="../lessons/day-04.html">Day 4 함수</a> ·
+<a href="../lessons/day-05.html">Day 5 제어 흐름</a> ·
+<a href="../lessons/day-06.html">Day 6 소유권 1</a> ·
+<a href="../lessons/day-07.html">Day 7 숫자 맞히기</a> ·
+<a href="../lessons/day-08.html">Day 8 참조와 빌림</a>
+</p>
+
+<h3>Day 4 · 함수, 표현식과 구문</h3>
+<p>함수는 <code>fn</code>으로 정의하고, 매개변수와 반환 타입을 적습니다. 함수 이름은 snake_case입니다. <b>구문</b>은 동작을 수행하고 값을 만들지 않습니다(<code>let x = 5;</code>). <b>표현식</b>은 값으로 평가됩니다(<code>5 + 1</code>, 블록, <code>if</code>). 마지막 줄에 세미콜론을 붙이지 않으면 그 값이 반환됩니다.</p>
+<pre><code class="language-rust">fn max_of(a: i32, b: i32) -&gt; i32 {
+    if a &gt; b { a } else { b } // if도 표현식
+}</code></pre>
+
+<h3>Day 5 · 제어 흐름</h3>
+<p>조건은 반드시 <code>bool</code>이어야 합니다. <code>loop</code>는 <code>break</code>로 빠져나오고, <code>break</code> 뒤에 값을 두면 그 값이 loop의 결과가 됩니다. <code>while</code>은 조건이 참인 동안, <code>for</code>는 범위나 컬렉션을 순회합니다. <code>1..4</code>는 1,2,3이고 <code>1..=4</code>는 4까지 포함합니다.</p>
+
+<h3>Day 6 · 소유권 1</h3>
+<ol>
+<li>모든 값에는 소유자가 있다.</li>
+<li>소유자는 한 번에 하나뿐이다.</li>
+<li>소유자가 스코프를 벗어나면 값은 버려진다(drop).</li>
+</ol>
+<p><code>String</code>처럼 힙에 있는 값을 대입하면 <b>move</b>되어 이전 변수는 쓸 수 없습니다. 정수·<code>bool</code>·<code>char</code> 같은 <code>Copy</code> 타입은 대입해도 원본을 계속 씁니다. 진짜 복제가 필요하면 <code>clone()</code>을 씁니다. 함수에 값을 넘기는 것도 대입과 같습니다.</p>
+
+<h3>Day 7 · 숫자 맞히기 게임</h3>
+<p>지금까지 배운 것을 모은 미니 프로젝트였습니다. <code>let mut input = String::new()</code>에 <code>read_line(&amp;mut input)</code>으로 읽고, <code>trim().parse()</code>와 <code>match</code>로 숫자 변환을 다루며, <code>for</code>로 횟수를 제한했습니다. 여기서 쓴 <code>&amp;mut input</code>의 정체가 Day 8의 가변 참조입니다.</p>
+
+<h3>Day 8 · 참조와 빌림</h3>
+<p>소유권을 넘기지 않고 값을 쓰려면 참조로 <b>빌립니다</b>. <code>&amp;T</code>는 불변 참조, <code>&amp;mut T</code>는 가변 참조입니다. 한 시점에 불변 참조는 여러 개 가능하거나, 가변 참조는 단 하나만 가능합니다. 둘을 동시에 섞을 수는 없습니다.</p>
+<pre><code class="language-rust">fn calculate_length(s: &amp;String) -&gt; usize {
+    s.len()
+} // 참조만 빌렸으므로 값은 drop되지 않는다
+
+fn add_world(s: &amp;mut String) {
+    s.push_str(", world");
+}</code></pre>
+</section>
+
+<section class="card exercise"><h2>실습 문제</h2>
+<p>새 프로젝트에서 풀어도 되고, <a href="https://play.rust-lang.org/" target="_blank" rel="noopener">Rust Playground</a>에 붙여 넣어 실행해도 됩니다.</p>
+
+<h3>1. 함수와 if 표현식</h3>
+<p>점수(0–100)를 받아 등급을 반환하는 함수 <code>fn grade(score: i32) -&gt; &amp;'static str</code>를 만드세요. 90 이상은 <code>"A"</code>, 80 이상은 <code>"B"</code>, 70 이상은 <code>"C"</code>, 그 외는 <code>"D"</code>입니다. <code>if</code> 표현식으로 작성하고, <code>main</code>에서 배열 <code>[95, 82, 70, 41]</code>을 <code>for</code>로 순회하며 출력하세요.</p>
+<details><summary>힌트</summary>
+<p>마지막 표현식에 세미콜론을 붙이지 마세요. <code>else if score &gt;= 80</code>처럼 높은 점수부터 검사합니다. 배열은 <code>for s in scores</code>로 순회하면 됩니다(<code>i32</code>는 Copy).</p>
+</details>
+
+<h3>2. 소유권 넘기기 vs 빌려서 수정하기</h3>
+<p>문자열 끝에 <code>'!'</code>를 붙이는 함수를 두 가지로 작성하세요.</p>
+<ul>
+<li><code>fn append_bang(s: String) -&gt; String</code> — 소유권을 받아 수정한 뒤 돌려줍니다.</li>
+<li><code>fn append_bang_ref(s: &amp;mut String)</code> — 가변 참조로 받아서 그 자리에서 수정합니다.</li>
+</ul>
+<p><code>main</code>에서 둘 다 사용해 보세요. 첫 번째 함수에 넘긴 뒤, 반환값을 받기 전에 원래 변수를 출력하면 왜 컴파일되지 않는지도 생각해 보세요.</p>
+<details><summary>힌트</summary>
+<p>1번은 받은 <code>s</code>를 <code>let mut s = s;</code>로 두거나, 매개변수에 <code>mut s: String</code>을 쓰면 <code>s.push('!')</code>를 할 수 있습니다. 2번은 Day 8의 <code>add_world</code>와 같은 모양입니다. 1번은 인자로 넘기는 순간 move가 일어납니다.</p>
+</details>
+
+<h3>3. 참조로 짝수 합 구하기</h3>
+<p>다섯 개짜리 정수 배열을 빌려서 짝수의 합을 반환하는 <code>fn sum_even(nums: &amp;[i32; 5]) -&gt; i32</code>를 작성하세요. 소유권을 가져가면 안 됩니다. <code>main</code>에서 <code>[1, 2, 3, 4, 10]</code>을 넣고 합이 16인지 확인한 뒤, 원래 배열도 그대로 출력해 보세요.</p>
+<details><summary>힌트</summary>
+<p><code>for n in nums</code>에서 <code>n</code>의 타입은 <code>&amp;i32</code>입니다. <code>if n % 2 == 0 { sum += n; }</code>처럼 쓰면 참조가 자동으로 풀립니다. 호출은 <code>sum_even(&amp;nums)</code>입니다.</p>
+</details>
+
+<h3>4. 빌림 규칙 퀴즈 (코드 작성은 없음)</h3>
+<p>아래 코드는 컴파일될까요? 이유를 짧게 적어 보세요.</p>
+<pre><code class="language-rust">fn main() {
+    let mut s = String::from("rust");
+    let r1 = &amp;s;
+    let r2 = &amp;s;
+    println!("{} {}", r1, r2);
+    let r3 = &amp;mut s;
+    r3.push('!');
+    println!("{}", r3);
+}</code></pre>
+<details><summary>힌트</summary>
+<p><code>r1</code>과 <code>r2</code>의 마지막 사용이 <code>println!</code>에서 끝납니다. 그 다음에야 <code>r3</code>가 만들어집니다. 사용 기간이 겹치지 않으면 가변 참조를 새로 만들 수 있습니다.</p>
+</details>
+</section>
+
+<section class="card solution"><h2>풀이</h2>
+<details><summary>1번 풀이 보기</summary>
+<pre><code class="language-rust">fn grade(score: i32) -&gt; &amp;'static str {
+    if score &gt;= 90 {
+        "A"
+    } else if score &gt;= 80 {
+        "B"
+    } else if score &gt;= 70 {
+        "C"
+    } else {
+        "D"
+    }
+}
+
+fn main() {
+    let scores = [95, 82, 70, 41];
+    for s in scores {
+        println!("{}점 → {}", s, grade(s));
+    }
+}</code></pre>
+<p>출력: <code>95점 → A</code>, <code>82점 → B</code>, <code>70점 → C</code>, <code>41점 → D</code>.</p>
+</details>
+
+<details><summary>2번 풀이 보기</summary>
+<pre><code class="language-rust">fn append_bang(s: String) -&gt; String {
+    let mut s = s;
+    s.push('!');
+    s
+}
+
+fn append_bang_ref(s: &amp;mut String) {
+    s.push('!');
+}
+
+fn main() {
+    let s1 = String::from("hello");
+    let s1 = append_bang(s1);
+    println!("{}", s1); // hello!
+
+    let mut s2 = String::from("hello");
+    append_bang_ref(&amp;mut s2);
+    println!("{}", s2); // hello!
+}</code></pre>
+<p><code>append_bang(s1)</code>을 호출하면 <code>s1</code>의 소유권이 함수로 이동합니다. 돌려받은 값을 다시 <code>s1</code>에 넣기 전에는 원래 변수를 쓸 수 없습니다. <code>append_bang_ref</code>는 소유권을 넘기지 않으므로 호출 뒤에도 <code>s2</code>를 그대로 씁니다.</p>
+</details>
+
+<details><summary>3번 풀이 보기</summary>
+<pre><code class="language-rust">fn sum_even(nums: &amp;[i32; 5]) -&gt; i32 {
+    let mut sum = 0;
+    for n in nums {
+        if n % 2 == 0 {
+            sum += n;
+        }
+    }
+    sum
+}
+
+fn main() {
+    let nums = [1, 2, 3, 4, 10];
+    println!("{}", sum_even(&amp;nums)); // 16
+    println!("{:?}", nums); // [1, 2, 3, 4, 10] — 원본 그대로
+}</code></pre>
+</details>
+
+<details><summary>4번 풀이 보기</summary>
+<p><b>컴파일됩니다.</b> 불변 참조 <code>r1</code>, <code>r2</code>는 <code>println!</code> 이후 더 이상 쓰이지 않습니다. 그 다음에 만든 가변 참조 <code>r3</code>는 사용 기간이 겹치지 않으므로 허용됩니다. 만약 <code>r3</code>를 만든 뒤에 <code>println!("{}", r1)</code>을 추가하면, 불변 참조와 가변 참조가 동시에 쓰이게 되어 컴파일 에러가 납니다.</p>
+</details>
+</section>
+
+<section class="card"><h2>다음 예고</h2>
+<p>내일(월요일, Day 9)은 슬라이스와 <code>String</code> vs <code>&amp;str</code>입니다. 오늘 복습한 참조가 문자열의 일부를 빌려 보는 슬라이스로 이어집니다.</p>
+</section>
+<nav class="pager"><a href="../lessons/day-08.html">← Day 8</a><a href="../index.html">전체 목차</a><span style="opacity:.55;font-weight:600;padding:12px 18px">Day 9는 월요일에 공개</span></nav>
+</main><footer>Rust Study · 복습 week-02-2</footer></body></html>
