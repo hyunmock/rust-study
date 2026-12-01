@@ -1,0 +1,100 @@
+<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Day 10 · 구조체(struct)와 메서드(impl) | Rust 48일 강좌</title>
+<link rel="stylesheet" href="../style.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard/dist/web/static/pretendard.css">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/atom-one-dark.min.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/languages/rust.min.js"></script>
+<script>document.addEventListener('DOMContentLoaded',()=>hljs.highlightAll());</script>
+</head><body>
+<header class="hero"><div class="wrap"><span class="badge">🦀 Day 10 / 48 · 3주차</span><h1>구조체(struct)와 메서드(impl)</h1><p>예상 학습 시간 20~30분</p>
+<div class="progress"><div style="width:21%"></div></div></div></header>
+<main class="wrap">
+<section class="card goal"><h2>오늘의 목표</h2><ul><li>struct로 관련된 데이터를 하나의 타입으로 묶기</li><li>impl 블록으로 메서드(&amp;self, &amp;mut self)와 연관 함수(new) 만들기</li><li>#[derive(Debug)]로 구조체를 출력해 보기</li></ul></section>
+<section class="card"><h2>개념 설명</h2>
+<p>Day 9까지는 변수 하나씩 다뤘습니다. 이제 "이름, 나이, 이메일"처럼 관련된 값을 <b>구조체(struct)</b>로 묶어 나만의 타입을 만듭니다.</p>
+<pre><code class="language-rust">#[derive(Debug)]
+struct User {
+    name: String,
+    age: u32,
+    active: bool,
+}
+
+fn main() {
+    let mut u = User {
+        name: String::from("Henry"),
+        age: 30,
+        active: true,
+    };
+    u.age += 1;                 // 수정하려면 인스턴스가 mut
+    println!("{} {}", u.name, u.age);
+    println!("{:?}", u);        // Debug 출력
+    println!("{:#?}", u);       // 보기 좋게 출력
+}</code></pre>
+<p>구조체는 필드가 <code>String</code>처럼 값을 소유합니다. Day 8의 소유권 규칙이 그대로 적용돼서, 필드에 &amp;str을 쓰려면 나중에 배울 라이프타임이 필요합니다. 지금은 String을 쓰세요.</p>
+<p><b>메서드</b>는 <code>impl</code> 블록 안에 정의합니다. 첫 인자가 <code>&amp;self</code>면 읽기만, <code>&amp;mut self</code>면 수정, <code>self</code>면 소유권을 가져갑니다. <code>self</code>가 없는 함수는 <b>연관 함수</b>이고 <code>Rectangle::new(..)</code>처럼 호출합니다.</p>
+<pre><code class="language-rust">#[derive(Debug)]
+struct Rectangle {
+    width: u32,
+    height: u32,
+}
+
+impl Rectangle {
+    // 연관 함수: 생성자 역할
+    fn new(width: u32, height: u32) -&gt; Rectangle {
+        Rectangle { width, height }   // 필드 초기화 축약
+    }
+
+    fn area(&amp;self) -&gt; u32 {
+        self.width * self.height
+    }
+
+    fn can_hold(&amp;self, other: &amp;Rectangle) -&gt; bool {
+        self.width &gt; other.width &amp;&amp; self.height &gt; other.height
+    }
+
+    fn scale(&amp;mut self, k: u32) {
+        self.width *= k;
+        self.height *= k;
+    }
+}
+
+fn main() {
+    let mut r = Rectangle::new(30, 50);
+    println!("넓이: {}", r.area());           // 1500
+    let small = Rectangle::new(10, 20);
+    println!("담을 수 있나? {}", r.can_hold(&amp;small)); // true
+    r.scale(2);
+    println!("{:?}", r);  // Rectangle { width: 60, height: 100 }
+}</code></pre>
+<p>참고로 <code>r.area()</code>는 내부적으로 <code>Rectangle::area(&amp;r)</code>와 같습니다. 호출 쪽에서 &amp;를 따로 쓰지 않아도 되는 것(자동 참조)이 Rust 메서드 문법의 편의입니다.</p>
+</section>
+<section class="card exercise"><h2>연습 문제</h2>
+<p>1. <code>Circle { radius: f64 }</code> 구조체를 만들고 연관 함수 <code>new</code>, 메서드 <code>area(&amp;self) -&gt; f64</code>(원주율은 <code>std::f64::consts::PI</code>)를 구현해 반지름 2.0의 넓이를 출력해 보세요.</p>
+<p>2. 위 <code>User</code>에 <code>fn birthday(&amp;mut self)</code>(나이 1 증가)와 <code>fn greet(&amp;self) -&gt; String</code>을 추가하고 호출해 보세요.</p>
+<details><summary>힌트</summary><p>메서드를 호출하려면 impl User { ... } 블록이 필요합니다. birthday는 &amp;mut self이므로 변수를 let mut로 선언하세요. greet는 <code>format!("안녕, {}!", self.name)</code>을 쓰면 됩니다.</p></details></section>
+<section class="card solution"><h2>어제 문제 풀이</h2><details><summary>풀이 보기</summary>
+<p>1번:</p>
+<pre><code class="language-rust">fn last_word(s: &amp;str) -&gt; &amp;str {
+    match s.rfind(' ') {
+        Some(i) =&gt; &amp;s[i + 1..],
+        None =&gt; s,
+    }
+}
+
+fn main() {
+    println!("{}", last_word("hello big world")); // world
+}</code></pre>
+<p>2번:</p>
+<pre><code class="language-rust">fn sum_slice(nums: &amp;[i32]) -&gt; i32 {
+    nums.iter().sum()
+}
+
+fn main() {
+    let a = [1, 2, 3, 4, 5];
+    println!("{}", sum_slice(&amp;a[..3])); // 6
+    println!("{}", sum_slice(&amp;a[3..])); // 9
+}</code></pre></details></section>
+<section class="card"><h2>내일 예고</h2><p>Day 11은 열거형(enum)과 match입니다. "여러 경우 중 하나"를 표현하는 타입과, 모든 경우를 빠짐없이 처리하게 해 주는 match를 배웁니다.</p></section>
+<nav class="pager"><a href="day-09.html">← Day 9</a><a href="../index.html">전체 목차</a><a href="day-11.html">Day 11 →</a></nav>
+</main><footer>Rust Study · Day 10</footer></body></html>
