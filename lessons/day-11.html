@@ -1,0 +1,128 @@
+<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Day 11 · 열거형(enum)과 match | Rust 48일 강좌</title>
+<link rel="stylesheet" href="../style.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard/dist/web/static/pretendard.css">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/atom-one-dark.min.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/languages/rust.min.js"></script>
+<script>document.addEventListener('DOMContentLoaded',()=>hljs.highlightAll());</script>
+</head><body>
+<header class="hero"><div class="wrap"><span class="badge">🦀 Day 11 / 48 · 3주차</span><h1>열거형(enum)과 match</h1><p>예상 학습 시간 20~30분</p>
+<div class="progress"><div style="width:23%"></div></div></div></header>
+<main class="wrap">
+<section class="card goal"><h2>오늘의 목표</h2><ul><li>enum으로 "여러 경우 중 하나"를 표현하는 타입 만들기</li><li>variant가 데이터를 품는 enum 다루기</li><li>match로 모든 경우를 빠짐없이 처리하고, _ 와 바인딩 사용하기</li></ul></section>
+<section class="card"><h2>개념 설명</h2>
+<p>Day 10의 struct가 "이것 <b>그리고</b> 저것"을 묶는다면, <b>enum(열거형)</b>은 "이것 <b>또는</b> 저것"을 표현합니다. 신호등은 빨강, 노랑, 초록 중 정확히 하나입니다.</p>
+<pre><code class="language-rust">#[derive(Debug)]
+enum Light {
+    Red,
+    Yellow,
+    Green,
+}
+
+fn main() {
+    let l = Light::Green;
+    println!("{:?}", l); // Green
+}</code></pre>
+<p><b>match</b>는 값을 패턴과 비교해 맞는 갈래를 실행합니다. Rust의 match는 <b>모든 경우를 다뤄야</b> 컴파일되므로, enum에 variant를 추가하면 처리를 빼먹은 곳을 컴파일러가 알려 줍니다.</p>
+<pre><code class="language-rust">#[derive(Debug)]
+enum Light {
+    Red,
+    Yellow,
+    Green,
+}
+
+fn seconds(l: &amp;Light) -&gt; u32 {
+    match l {
+        Light::Red =&gt; 30,
+        Light::Yellow =&gt; 3,
+        Light::Green =&gt; 25,
+    }
+}
+
+fn main() {
+    let l = Light::Yellow;
+    println!("{:?}: {}초", l, seconds(&amp;l)); // Yellow: 3초
+}</code></pre>
+<p>enum의 variant는 <b>데이터</b>를 품을 수 있습니다. 각 variant가 서로 다른 모양의 데이터를 가져도 됩니다. match 안에서 그 데이터를 변수로 꺼낼 수 있습니다(바인딩).</p>
+<pre><code class="language-rust">enum Shape {
+    Circle(f64),             // 반지름
+    Rect { w: f64, h: f64 }, // 가로, 세로
+    Point,
+}
+
+impl Shape {
+    fn area(&amp;self) -&gt; f64 {
+        match self {
+            Shape::Circle(r) =&gt; std::f64::consts::PI * r * r,
+            Shape::Rect { w, h } =&gt; w * h,
+            Shape::Point =&gt; 0.0,
+        }
+    }
+}
+
+fn main() {
+    let shapes = [Shape::Circle(2.0), Shape::Rect { w: 3.0, h: 4.0 }, Shape::Point];
+    for s in &amp;shapes {
+        println!("{:.2}", s.area());
+    }
+}</code></pre>
+<p>나머지를 한꺼번에 처리하려면 <code>_</code>를 씁니다. 숫자 같은 값에도 match를 쓸 수 있고, <code>1 | 2</code>처럼 여러 값을, <code>3..=5</code>처럼 범위를 묶을 수 있습니다. match는 <b>식</b>이라 값을 돌려주므로 변수에 바로 담을 수 있습니다.</p>
+<pre><code class="language-rust">fn main() {
+    let n = 4;
+    let kind = match n {
+        0 =&gt; "영",
+        1 | 2 =&gt; "작음",
+        3..=5 =&gt; "중간",
+        _ =&gt; "큼",
+    };
+    println!("{}", kind); // 중간
+}</code></pre>
+<p>내일(Day 12)은 표준 라이브러리의 가장 중요한 enum인 <code>Option</code>을 배웁니다. 오늘 배운 match가 그대로 쓰입니다.</p>
+</section>
+<section class="card exercise"><h2>연습 문제</h2>
+<p>1. <code>enum Coin { Penny, Nickel, Dime, Quarter }</code>를 만들고, 각각 1, 5, 10, 25를 돌려주는 <code>fn value(c: &amp;Coin) -&gt; u32</code>를 match로 작성해 보세요.</p>
+<p>2. <code>enum Command { Quit, Move { x: i32, y: i32 }, Say(String) }</code>를 만들고, match로 각각 "종료", "(x, y)로 이동", 말한 문자열을 출력하는 <code>fn run(c: Command)</code>를 작성해 보세요.</p>
+<details><summary>힌트</summary><p>match의 모든 갈래는 같은 타입을 돌려줘야 합니다. 2번의 Say(String)은 <code>Command::Say(text) =&gt; println!("{}", text)</code>처럼 안의 값을 변수로 꺼내세요. Move는 <code>Command::Move { x, y }</code>로 꺼냅니다.</p></details></section>
+<section class="card solution"><h2>어제 문제 풀이</h2><details><summary>풀이 보기</summary>
+<p>1번:</p>
+<pre><code class="language-rust">struct Circle {
+    radius: f64,
+}
+
+impl Circle {
+    fn new(radius: f64) -&gt; Circle {
+        Circle { radius }
+    }
+    fn area(&amp;self) -&gt; f64 {
+        std::f64::consts::PI * self.radius * self.radius
+    }
+}
+
+fn main() {
+    let c = Circle::new(2.0);
+    println!("{:.2}", c.area()); // 12.57
+}</code></pre>
+<p>2번:</p>
+<pre><code class="language-rust">struct User {
+    name: String,
+    age: u32,
+}
+
+impl User {
+    fn birthday(&amp;mut self) {
+        self.age += 1;
+    }
+    fn greet(&amp;self) -&gt; String {
+        format!("안녕, {}!", self.name)
+    }
+}
+
+fn main() {
+    let mut u = User { name: String::from("Henry"), age: 30 };
+    u.birthday();
+    println!("{} ({}살)", u.greet(), u.age); // 안녕, Henry! (31살)
+}</code></pre></details></section>
+<section class="card"><h2>내일 예고</h2><p>Day 12는 Option과 if let입니다. "값이 없을 수도 있음"을 null 없이 안전하게 표현하는 방법을 배웁니다.</p></section>
+<nav class="pager"><a href="day-10.html">← Day 10</a><a href="../index.html">전체 목차</a><a href="day-12.html">Day 12 →</a></nav>
+</main><footer>Rust Study · Day 11</footer></body></html>
