@@ -1,0 +1,97 @@
+<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>복습 week-03-1 · 슬라이스·구조체·enum·모듈 정리 | Rust 48일 강좌</title>
+<link rel="stylesheet" href="../style.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard/dist/web/static/pretendard.css">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/atom-one-dark.min.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/languages/rust.min.js"></script>
+<script>document.addEventListener('DOMContentLoaded',()=>hljs.highlightAll());</script>
+</head><body>
+<header class="hero"><div class="wrap"><span class="badge">🦀 복습 week-03-1 · 3주차</span><h1>슬라이스·구조체·enum·모듈 정리</h1><p>Day 9–13 · 예상 학습 시간 20~30분 · 2026-12-05</p>
+<div class="progress"><div style="width:27%"></div></div></div></header>
+<main class="wrap">
+<section class="card goal"><h2>오늘의 목표</h2><ul>
+<li>이번 주(Day 9–13)에 배운 다섯 가지 핵심 개념을 한눈에 다시 정리하기</li>
+<li>짧은 확인 문제로 내가 이해한 부분과 헷갈리는 부분 구분하기</li>
+<li>내일 실습(주소록)에 쓸 도구를 미리 점검하기</li>
+</ul></section>
+<section class="card"><h2>이번 주 정리</h2>
+<p>다루는 강의: Day 9 슬라이스와 String vs &amp;str, Day 10 구조체와 impl, Day 11 enum과 match, Day 12 Option과 if let, Day 13 모듈·패키지·crate</p>
+<h3>1. 슬라이스와 &amp;str (Day 9)</h3>
+<p>슬라이스는 소유권 없이 연속된 데이터의 일부를 빌려 보는 참조입니다. 함수 인자는 <code>&amp;String</code>보다 <code>&amp;str</code>, <code>&amp;Vec&lt;T&gt;</code>보다 <code>&amp;[T]</code>로 받으면 더 유연합니다. 문자열 인덱스는 바이트 기준이라 한글은 글자 중간을 자르면 panic이 납니다.</p>
+<h3>2. 구조체와 impl (Day 10)</h3>
+<p>struct는 "이것 그리고 저것"을 묶습니다. 메서드는 <code>&amp;self</code>(읽기), <code>&amp;mut self</code>(수정), <code>self</code>(소유권 이동)로 나뉘고, self가 없으면 <code>Type::new()</code>처럼 부르는 연관 함수입니다.</p>
+<h3>3. enum과 match (Day 11)</h3>
+<p>enum은 "이것 또는 저것"입니다. variant가 데이터를 품을 수 있고, match는 모든 경우를 처리해야 컴파일되므로 빠뜨린 경우를 컴파일러가 알려 줍니다.</p>
+<h3>4. Option과 if let (Day 12)</h3>
+<p>Rust에는 null이 없고 <code>Option&lt;T&gt;</code>(Some/None)을 씁니다. 한 경우만 필요하면 <code>if let</code>, 기본값은 <code>unwrap_or</code>, 값 변환은 <code>map</code>을 씁니다.</p>
+<h3>5. 모듈과 crate (Day 13)</h3>
+<p>package &gt; crate &gt; module 순서로 큽니다. 항목은 기본 비공개이고 <code>pub</code>으로 공개하며, <code>use</code>로 가져오고 <code>mod name;</code>으로 파일을 분리합니다.</p>
+<h3>한 번에 보는 예제</h3>
+<pre><code class="language-rust">#[derive(Debug)]
+enum Kind {
+    Friend,
+    Work(String),
+}
+
+#[derive(Debug)]
+struct Contact {
+    name: String,
+    kind: Kind,
+}
+
+impl Contact {
+    fn new(name: &amp;str, kind: Kind) -&gt; Contact {
+        Contact { name: name.to_string(), kind }
+    }
+    fn label(&amp;self) -&gt; String {
+        match &amp;self.kind {
+            Kind::Friend =&gt; format!("{} (친구)", self.name),
+            Kind::Work(company) =&gt; format!("{} ({})", self.name, company),
+        }
+    }
+}
+
+fn find&lt;'a&gt;(list: &amp;'a [Contact], name: &amp;str) -&gt; Option&lt;&amp;'a Contact&gt; {
+    list.iter().find(|c| c.name == name)
+}
+
+fn main() {
+    let list = vec![
+        Contact::new("민수", Kind::Friend),
+        Contact::new("지은", Kind::Work(String::from("ACME"))),
+    ];
+    if let Some(c) = find(&amp;list, "지은") {
+        println!("{}", c.label()); // 지은 (ACME)
+    }
+    println!("{:?}", find(&amp;list, "없음").map(|c| c.label())); // None
+}</code></pre>
+<p>참고: <code>find</code>의 <code>'a</code>는 라이프타임 표기로, "돌려주는 참조가 list만큼 산다"는 뜻입니다. 지금은 모양만 눈에 익히면 충분하고, 자세한 내용은 뒤에서 배웁니다.</p>
+</section>
+<section class="card exercise"><h2>실습 문제 (확인 문제)</h2>
+<p>1. <code>let s = String::from("안녕 Rust"); &amp;s[0..2]</code>는 왜 실행 중 panic이 날까요? 안전하게 앞 두 글자를 얻는 방법은?</p>
+<p>2. 메서드의 첫 인자가 <code>&amp;self</code>, <code>&amp;mut self</code>, <code>self</code>일 때 각각 무엇이 달라지나요?</p>
+<p>3. enum의 match에서 variant 하나를 빠뜨리면 어떻게 되나요? <code>_</code>를 쓰면 장단점은?</p>
+<p>4. <code>Option&lt;i32&gt;</code> 값 <code>x</code>가 None이면 0, Some이면 그 값의 두 배를 돌려주는 식을 두 가지 방법으로 써 보세요.</p>
+<p>5. 모듈 안 함수를 바깥에서 호출했더니 "function is private" 오류가 납니다. 무엇을 고쳐야 하나요?</p>
+<details><summary>힌트</summary><p>1번은 한글이 글자당 3바이트임을 떠올리세요. 4번은 match와 map+unwrap_or 조합을 써 보세요. 5번은 한 단어만 추가하면 됩니다.</p></details>
+</section>
+<section class="card solution"><h2>풀이</h2><details><summary>풀이 보기</summary>
+<p>1. 인덱스가 바이트 기준이라 [0..2]는 "안"(3바이트) 중간을 자르기 때문입니다. <code>s.chars().take(2).collect::&lt;String&gt;()</code>을 쓰세요.</p>
+<p>2. &amp;self는 읽기만, &amp;mut self는 필드 수정(호출 변수도 mut), self는 소유권을 가져가 호출 후 원래 변수를 쓸 수 없습니다.</p>
+<p>3. 컴파일 오류(non-exhaustive patterns)입니다. _는 나머지를 간단히 처리하지만, 나중에 variant를 추가해도 컴파일러가 알려 주지 않는 단점이 있습니다.</p>
+<p>4. 아래 코드 참고.</p>
+<pre><code class="language-rust">fn main() {
+    let x: Option&lt;i32&gt; = Some(7);
+    let a = match x {
+        Some(v) =&gt; v * 2,
+        None =&gt; 0,
+    };
+    let b = x.map(|v| v * 2).unwrap_or(0);
+    println!("{} {}", a, b); // 14 14
+}</code></pre>
+<p>5. 함수 정의 앞에 <code>pub</code>을 붙입니다(필요하면 모듈 자체도 pub).</p>
+</details></section>
+<section class="card"><h2>다음 예고</h2><p>내일(일)은 이번 주 내용을 묶어 간단한 주소록을 만드는 실습입니다. struct, enum, Option, 모듈을 모두 사용합니다. 월요일 Day 14부터는 컬렉션(Vec)을 배웁니다.</p></section>
+<nav class="pager"><a href="../lessons/day-13.html">← Day 13</a><a href="../index.html">전체 목차</a><span style="opacity:.55;font-weight:600;padding:12px 18px">복습 실습은 일요일에 공개</span></nav>
+</main><footer>Rust Study · 복습 week-03-1</footer></body></html>
