@@ -1,0 +1,197 @@
+<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>복습 week-03-2 · 실습: 간단한 주소록 | Rust 48일 강좌</title>
+<link rel="stylesheet" href="../style.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard/dist/web/static/pretendard.css">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/atom-one-dark.min.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/languages/rust.min.js"></script>
+<script>document.addEventListener('DOMContentLoaded',()=>hljs.highlightAll());</script>
+</head><body>
+<header class="hero"><div class="wrap"><span class="badge">🦀 복습 week-03-2 · 3주차</span><h1>실습: 간단한 주소록</h1><p>Day 9–13 · 예상 학습 시간 20~30분 · 2026-12-06</p>
+<div class="progress"><div style="width:6%"></div></div></div></header>
+<main class="wrap">
+<section class="card goal"><h2>오늘의 목표</h2>
+<ul>
+<li>이번 주에 배운 struct, enum, Option, &amp;str 슬라이스, 모듈을 하나의 작은 프로젝트로 묶는다.</li>
+<li>단계별로 코드를 쌓아 가며 연락처를 추가·검색·그룹별로 조회하는 주소록을 완성한다.</li>
+</ul></section>
+<section class="card"><h2>이번 주 정리</h2>
+<p class="callout">다루는 강의:
+<a href="../lessons/day-09.html">Day 9 슬라이스와 String vs &amp;str</a> ·
+<a href="../lessons/day-10.html">Day 10 구조체와 메서드</a> ·
+<a href="../lessons/day-11.html">Day 11 enum과 match</a> ·
+<a href="../lessons/day-12.html">Day 12 Option과 if let</a> ·
+<a href="../lessons/day-13.html">Day 13 모듈과 crate</a></p>
+<p>오늘 만들 주소록에서 각 개념이 쓰이는 자리입니다.</p>
+<ul>
+<li><b>struct + impl</b>: <code>Contact</code>, <code>AddressBook</code>과 그 메서드</li>
+<li><b>enum</b>: 연락처 그룹 <code>Group</code>(가족·친구·직장)</li>
+<li><b>Option</b>: 없을 수 있는 이메일, 못 찾을 수 있는 검색 결과</li>
+<li><b>&amp;str</b>: 함수 인자는 <code>&amp;String</code>보다 <code>&amp;str</code>로 받기</li>
+<li><b>모듈</b>: 주소록 코드를 <code>mod book</code>으로 분리하고 <code>pub</code>으로 공개</li>
+</ul></section>
+<section class="card exercise"><h2>실습 문제</h2>
+<p><code>cargo new address_book</code>으로 프로젝트를 만들고, <code>src/main.rs</code>에 단계별로 작성하세요. 각 단계마다 <code>cargo run</code>으로 확인합니다.</p>
+<h3>1단계. 데이터 타입 만들기</h3>
+<p><code>Group</code> enum(Family, Friend, Work)과 <code>Contact</code> 구조체(name, phone, group, email: <code>Option&lt;String&gt;</code>)를 만들고, 이메일이 없는 상태로 만드는 연관 함수 <code>Contact::new(name: &amp;str, phone: &amp;str, group: Group)</code>를 작성해 <code>{:?}</code>로 출력하세요.</p>
+<details><summary>힌트</summary><p>enum과 struct 위에 <code>#[derive(Debug, Clone, PartialEq)]</code>를 붙이면 출력과 비교가 됩니다(struct에는 PartialEq가 필요 없습니다). <code>&amp;str</code>을 <code>String</code>으로 바꾸려면 <code>.to_string()</code>을 쓰세요.</p>
+<p>예시:</p><pre><code class="language-rust">#[derive(Debug, Clone, PartialEq)]
+enum Group { Family, Friend, Work }
+
+#[derive(Debug, Clone)]
+struct Contact {
+    name: String,
+    phone: String,
+    group: Group,
+    email: Option&lt;String&gt;,
+}
+
+impl Contact {
+    fn new(name: &amp;str, phone: &amp;str, group: Group) -&gt; Contact {
+        Contact { name: name.to_string(), phone: phone.to_string(), group, email: None }
+    }
+}
+
+fn main() {
+    let c = Contact::new("민수", "010-3333-4444", Group::Friend);
+    println!("{:?}", c);
+}</code></pre></details>
+<h3>2단계. 주소록 만들기</h3>
+<p><code>Vec&lt;Contact&gt;</code>를 가진 <code>AddressBook</code>에 <code>new</code>, <code>add(&amp;mut self, c: Contact)</code>, 이름으로 찾는 <code>find(&amp;self, name: &amp;str) -&gt; Option&lt;&amp;Contact&gt;</code>를 구현하세요. <code>main</code>에서 <code>match</code>로 찾은 경우와 못 찾은 경우를 모두 처리합니다.</p>
+<details><summary>힌트</summary><p><code>self.contacts.iter().find(|c| c.name == name)</code>가 이미 <code>Option&lt;&amp;Contact&gt;</code>를 돌려줍니다. <code>add</code>는 값을 바꾸므로 <code>&amp;mut self</code>이고, 호출하는 쪽 변수도 <code>let mut</code>이어야 합니다.</p><pre><code class="language-rust">struct AddressBook { contacts: Vec&lt;Contact&gt; }
+
+impl AddressBook {
+    fn new() -&gt; AddressBook { AddressBook { contacts: Vec::new() } }
+    fn add(&amp;mut self, c: Contact) { self.contacts.push(c); }
+    fn find(&amp;self, name: &amp;str) -&gt; Option&lt;&amp;Contact&gt; {
+        self.contacts.iter().find(|c| c.name == name)
+    }
+}</code></pre></details>
+<h3>3단계. 그룹별 조회와 Display</h3>
+<p><code>in_group(&amp;self, g: &amp;Group) -&gt; Vec&lt;&amp;Contact&gt;</code>를 만들어 직장 그룹만 출력하세요. 도전: <code>Group</code>에 <code>impl fmt::Display</code>를 구현해 "가족/친구/직장"으로 출력해 보세요(<code>match self</code> 사용).</p>
+<details><summary>힌트</summary><p><code>iter().filter(...).collect()</code>로 조건에 맞는 참조만 모읍니다. 클로저 안에서 <code>c.group == *g</code> 또는 <code>&amp;c.group == g</code>로 비교합니다.</p><pre><code class="language-rust">fn in_group(&amp;self, g: &amp;Group) -&gt; Vec&lt;&amp;Contact&gt; {
+    self.contacts.iter().filter(|c| &amp;c.group == g).collect()
+}</code></pre></details>
+<h3>4단계. 이메일 Option 다루기</h3>
+<p>메서드 체이닝용 <code>with_email(mut self, email: &amp;str) -&gt; Contact</code>와, 이메일의 도메인(@ 뒤)을 돌려주는 <code>email_domain(&amp;self) -&gt; Option&lt;&amp;str&gt;</code>을 추가하세요. 이메일이 없으면 <code>None</code>입니다.</p>
+<details><summary>힌트</summary><p><code>self.email.as_deref()</code>는 <code>Option&lt;String&gt;</code>을 <code>Option&lt;&amp;str&gt;</code>으로 빌려 줍니다. <code>?</code>는 Option에서도 쓸 수 있어 None이면 곧바로 None을 반환합니다. <code>split('@').nth(1)</code>이 @ 뒤 조각입니다.</p><pre><code class="language-rust">fn with_email(mut self, email: &amp;str) -&gt; Contact {
+    self.email = Some(email.to_string());
+    self
+}
+
+fn email_domain(&amp;self) -&gt; Option&lt;&amp;str&gt; {
+    let email = self.email.as_deref()?;
+    email.split('@').nth(1)
+}</code></pre></details>
+<h3>5단계. 모듈로 분리하기</h3>
+<p><code>Group</code>, <code>Contact</code>, <code>AddressBook</code>을 <code>mod book { ... }</code> 안으로 옮기고, 바깥에서 쓰는 타입·필드·함수에 <code>pub</code>을 붙인 뒤 <code>use book::{AddressBook, Contact, Group};</code>로 가져오세요. 익숙해지면 <code>src/book.rs</code> 파일로 분리해 <code>mod book;</code>만 남겨 보세요.</p>
+<details><summary>힌트</summary><p>"private" 오류가 나면 해당 항목 앞에 <code>pub</code>이 빠진 것입니다. struct는 타입뿐 아니라 밖에서 읽을 <b>필드마다</b> <code>pub</code>이 필요합니다. <code>Group</code>의 <code>Display</code> 구현은 <code>main.rs</code>에 둬도 됩니다(같은 crate 안이므로).</p></details>
+</section>
+<section class="card solution"><h2>풀이</h2><details><summary>풀이 보기 (전체 코드)</summary>
+<pre><code class="language-rust">use std::fmt;
+
+mod book {
+    #[derive(Debug, Clone, PartialEq)]
+    pub enum Group {
+        Family,
+        Friend,
+        Work,
+    }
+
+    #[derive(Debug, Clone)]
+    pub struct Contact {
+        pub name: String,
+        pub phone: String,
+        pub group: Group,
+        pub email: Option&lt;String&gt;,
+    }
+
+    impl Contact {
+        pub fn new(name: &amp;str, phone: &amp;str, group: Group) -&gt; Contact {
+            Contact {
+                name: name.to_string(),
+                phone: phone.to_string(),
+                group,
+                email: None,
+            }
+        }
+
+        pub fn with_email(mut self, email: &amp;str) -&gt; Contact {
+            self.email = Some(email.to_string());
+            self
+        }
+
+        pub fn email_domain(&amp;self) -&gt; Option&lt;&amp;str&gt; {
+            let email = self.email.as_deref()?;
+            email.split('@').nth(1)
+        }
+    }
+
+    pub struct AddressBook {
+        contacts: Vec&lt;Contact&gt;,
+    }
+
+    impl AddressBook {
+        pub fn new() -&gt; AddressBook {
+            AddressBook { contacts: Vec::new() }
+        }
+
+        pub fn add(&amp;mut self, c: Contact) {
+            self.contacts.push(c);
+        }
+
+        pub fn find(&amp;self, name: &amp;str) -&gt; Option&lt;&amp;Contact&gt; {
+            self.contacts.iter().find(|c| c.name == name)
+        }
+
+        pub fn in_group(&amp;self, g: &amp;Group) -&gt; Vec&lt;&amp;Contact&gt; {
+            self.contacts.iter().filter(|c| &amp;c.group == g).collect()
+        }
+
+        pub fn len(&amp;self) -&gt; usize {
+            self.contacts.len()
+        }
+    }
+}
+
+use book::{AddressBook, Contact, Group};
+
+impl fmt::Display for Group {
+    fn fmt(&amp;self, f: &amp;mut fmt::Formatter) -&gt; fmt::Result {
+        let s = match self {
+            Group::Family =&gt; "가족",
+            Group::Friend =&gt; "친구",
+            Group::Work =&gt; "직장",
+        };
+        write!(f, "{}", s)
+    }
+}
+
+fn main() {
+    let mut ab = AddressBook::new();
+    ab.add(Contact::new("엄마", "010-1111-2222", Group::Family));
+    ab.add(Contact::new("민수", "010-3333-4444", Group::Friend).with_email("minsu@example.com"));
+    ab.add(Contact::new("김 팀장", "010-5555-6666", Group::Work).with_email("kim@corp.co.kr"));
+    println!("총 {}명", ab.len());
+
+    match ab.find("민수") {
+        Some(c) =&gt; println!("{} ({}) {}", c.name, c.group, c.phone),
+        None =&gt; println!("없음"),
+    }
+    if ab.find("영희").is_none() {
+        println!("영희는 없어요");
+    }
+    for c in ab.in_group(&amp;Group::Work) {
+        println!("직장: {} / 도메인 {:?}", c.name, c.email_domain());
+    }
+}
+</code></pre>
+<p>실행 결과:</p>
+<pre><code>총 3명
+민수 (친구) 010-3333-4444
+영희는 없어요
+직장: 김 팀장 / 도메인 Some("corp.co.kr")</code></pre>
+</details></section>
+<section class="card"><h2>다음 예고</h2><p>다음 주(4주차)에는 실전 도구를 배웁니다. 내일 Day 14에서는 오늘 주소록 안에서 쓴 <code>Vec</code>를 제대로 들여다보고, 이어서 HashMap, 에러 처리(Result), 제네릭, 트레이트로 나아갑니다.</p></section>
+<nav class="pager"><a href="../reviews/week-03-1.html">← 복습 week-03-1</a><a href="../index.html">목차</a><a href="../lessons/day-14.html">Day 14 →</a></nav>
+</main><footer>Rust Study · 복습 week-03-2</footer></body></html>
