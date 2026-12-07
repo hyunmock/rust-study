@@ -1,0 +1,88 @@
+<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Day 14 · 컬렉션: Vec | Rust 48일 강좌</title>
+<link rel="stylesheet" href="../style.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard/dist/web/static/pretendard.css">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/atom-one-dark.min.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/languages/rust.min.js"></script>
+<script>document.addEventListener('DOMContentLoaded',()=>hljs.highlightAll());</script>
+</head><body>
+<header class="hero"><div class="wrap"><span class="badge">🦀 Day 14 / 48 · 4주차</span><h1>컬렉션: Vec</h1><p>예상 학습 시간 20~30분</p>
+<div class="progress"><div style="width:29%"></div></div></div></header>
+<main class="wrap">
+<section class="card goal"><h2>오늘의 목표</h2><ul><li>Vec&lt;T&gt;로 같은 타입의 값을 여러 개 담기</li><li>push, pop, 인덱스, get으로 값을 다루기</li><li>for 반복과 iter, iter_mut으로 순회하기</li></ul></section>
+<section class="card"><h2>개념 설명</h2>
+<p>Day 13까지 코드를 모듈로 나누는 법을 배웠습니다. 이제 그 안에서 데이터를 담을 그릇이 필요합니다. 배열은 크기가 고정이지만, <b>Vec</b>(벡터)은 힙에 저장되어 실행 중에 늘고 줄 수 있습니다. 담는 값은 모두 같은 타입이어야 합니다.</p>
+<pre><code class="language-rust">fn main() {
+    let mut v: Vec&lt;i32&gt; = Vec::new();
+    v.push(10);
+    v.push(20);
+    v.push(30);
+
+    let w = vec![1, 2, 3]; // vec! 매크로로 한 번에 만들기
+
+    println!("{:?} {:?}", v, w);
+    println!("길이: {}", v.len());
+    println!("마지막 꺼내기: {:?}", v.pop()); // Some(30)
+}</code></pre>
+<p>값을 읽는 방법은 두 가지입니다. <code>v[i]</code>는 범위를 벗어나면 panic이 나고, <code>v.get(i)</code>는 Day 12에서 배운 <code>Option</code>을 돌려줘서 안전합니다.</p>
+<pre><code class="language-rust">fn main() {
+    let v = vec![10, 20, 30];
+
+    println!("{}", v[1]); // 20
+    match v.get(5) {
+        Some(x) =&gt; println!("값: {}", x),
+        None =&gt; println!("5번 칸은 없음"),
+    }
+}</code></pre>
+<p>순회는 <code>for</code>로 합니다. <code>&amp;v</code>로 읽기만 하고, <code>&amp;mut v</code>로 값을 바꿉니다. 소유권 규칙은 그대로여서, 순회하는 동안 같은 벡터에 push할 수는 없습니다.</p>
+<pre><code class="language-rust">fn main() {
+    let mut scores = vec![70, 85, 90];
+
+    for s in &amp;scores {
+        println!("점수: {}", s);
+    }
+
+    for s in &amp;mut scores {
+        *s += 5; // 참조를 풀어서(*) 값 수정
+    }
+
+    let sum: i32 = scores.iter().sum();
+    println!("{:?} 합계 {}", scores, sum);
+}</code></pre>
+<p>다른 타입을 섞고 싶으면 Day 10에서 배운 enum으로 감싸서 담으면 됩니다. 문자열을 담는 <code>Vec&lt;String&gt;</code>도 같은 방식입니다. 내일은 이름표(키)로 값을 찾는 HashMap을 다룹니다.</p>
+</section>
+<section class="card exercise"><h2>연습 문제</h2>
+<p>1. <code>vec![3, 8, 1, 9, 4]</code>에서 가장 큰 값을 for 반복으로 찾아 출력하세요 (내장 max 없이).</p>
+<p>2. 1부터 10까지의 짝수만 새 Vec에 담아 출력하세요.</p>
+<details><summary>힌트</summary><p>1번은 첫 값을 <code>let mut best = v[0];</code>로 두고 더 큰 값을 만나면 바꿉니다. 2번은 <code>Vec::new()</code>로 시작해 <code>i % 2 == 0</code>일 때 push 하세요.</p></details></section>
+<section class="card solution"><h2>어제 문제 풀이</h2><details><summary>풀이 보기</summary>
+<p>1번:</p>
+<pre><code class="language-rust">mod calc {
+    pub fn add(a: i32, b: i32) -&gt; i32 {
+        a + b
+    }
+    pub fn divide(a: i32, b: i32) -&gt; Option&lt;i32&gt; {
+        if b == 0 { None } else { Some(a / b) }
+    }
+}
+
+use calc::{add, divide};
+
+fn main() {
+    println!("{}", add(2, 3));
+    println!("{:?}", divide(10, 2));
+    println!("{:?}", divide(1, 0));
+}</code></pre>
+<p>2번: <code>src/calc.rs</code>에는 <code>mod calc { }</code> 껍데기를 뺀 함수 두 개만 두고, <code>src/main.rs</code>는 이렇게 씁니다.</p>
+<pre><code class="language-rust">mod calc;
+
+use calc::{add, divide};
+
+fn main() {
+    println!("{}", add(2, 3));
+    println!("{:?}", divide(10, 2));
+}</code></pre></details></section>
+<section class="card"><h2>내일 예고</h2><p>Day 15는 키와 값을 짝지어 저장하는 HashMap입니다. 단어 개수 세기 같은 일을 훨씬 쉽게 할 수 있습니다.</p></section>
+<nav class="pager"><a href="day-13.html">← Day 13</a><a href="../index.html">전체 목차</a><a href="day-15.html">Day 15 →</a></nav>
+</main><footer>Rust Study · Day 14</footer></body></html>
