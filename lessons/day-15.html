@@ -1,0 +1,125 @@
+<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Day 15 · 컬렉션: HashMap | Rust 48일 강좌</title>
+<link rel="stylesheet" href="../style.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard/dist/web/static/pretendard.css">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/atom-one-dark.min.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/languages/rust.min.js"></script>
+<script>document.addEventListener('DOMContentLoaded',()=>hljs.highlightAll());</script>
+</head><body>
+<header class="hero"><div class="wrap"><span class="badge">🦀 Day 15 / 48 · 4주차</span><h1>컬렉션: HashMap</h1><p>예상 학습 시간 20~30분</p>
+<div class="progress"><div style="width:31%"></div></div></div></header>
+<main class="wrap">
+<section class="card goal"><h2>오늘의 목표</h2><ul><li>HashMap&lt;K, V&gt;로 키와 값을 짝지어 저장하기</li><li>insert, get, entry로 값을 넣고, 찾고, 갱신하기</li><li>단어 개수 세기처럼 개수를 누적하기</li><li>키가 맵으로 이동(move)되는 소유권 규칙 이해하기</li></ul></section>
+<section class="card"><h2>개념 설명</h2>
+<p>어제(Day 14) 배운 <b>Vec</b>은 0, 1, 2… 같은 번호(인덱스)로 값을 꺼냈습니다. 그런데 "팀 이름으로 점수를 찾기"처럼 <b>이름표로 값을 찾고 싶을 때</b>는 번호가 불편합니다. 이럴 때 쓰는 것이 <b>HashMap</b>(해시 맵)입니다. <code>HashMap&lt;K, V&gt;</code>는 키 <code>K</code>와 값 <code>V</code>를 짝지어 저장하고, 키 하나로 값을 바로 찾습니다. 사전에서 단어로 뜻을 찾는 것과 비슷합니다.</p>
+<p>Vec과 달리 표준 라이브러리의 기본 범위(prelude)에 없어서, 파일 맨 위에 <code>use std::collections::HashMap;</code>를 적어 가져와야 합니다.</p>
+<pre><code class="language-rust">use std::collections::HashMap;
+
+fn main() {
+    let mut scores: HashMap&lt;String, i32&gt; = HashMap::new();
+    scores.insert(String::from("파랑"), 10);
+    scores.insert(String::from("노랑"), 50);
+
+    let team = String::from("파랑");
+    match scores.get(&amp;team) {
+        Some(score) =&gt; println!("{} 팀 점수: {}", team, score),
+        None =&gt; println!("없는 팀입니다"),
+    }
+    println!("없는 팀: {:?}", scores.get("초록"));
+    println!("팀 수: {}", scores.len());
+}</code></pre>
+<p>값을 읽는 <code>get</code>은 어제 본 <code>v.get(i)</code>처럼 Day 12의 <code>Option</code>을 돌려줍니다. 키가 있으면 <code>Some(&amp;값)</code>, 없으면 <code>None</code>이라서 "없는 키"를 안전하게 다룰 수 있습니다. <code>scores["파랑"]</code>처럼 대괄호로도 읽을 수 있지만, 키가 없으면 panic이 나므로 <code>get</code>이 더 안전합니다.</p>
+
+<h3>덮어쓰기와 entry</h3>
+<p>같은 키로 다시 <code>insert</code>하면 예전 값이 <b>덮어써집니다</b>. "없을 때만 기본값을 넣고, 있으면 기존 값을 고치고 싶다"면 <code>entry</code>를 씁니다. <code>entry(키).or_insert(기본값)</code>은 그 키에 해당하는 값의 <b>가변 참조</b>를 돌려주므로, <code>*</code>로 풀어서 바로 더할 수 있습니다.</p>
+<pre><code class="language-rust">use std::collections::HashMap;
+
+fn main() {
+    let mut scores = HashMap::new(); // 타입은 첫 insert로 추론됨: HashMap&lt;&amp;str, i32&gt;
+
+    scores.insert("파랑", 10);
+    scores.insert("파랑", 25); // 같은 키면 값을 덮어씀
+    println!("{:?}", scores.get("파랑")); // Some(25)
+
+    // 키가 없을 때만 기본값 넣기
+    scores.entry("파랑").or_insert(0);  // 이미 있으므로 그대로 25
+    scores.entry("초록").or_insert(0);  // 없으므로 0을 넣음
+    println!("{:?}", scores);
+
+    // 기존 값을 바탕으로 갱신하기 (or_insert가 돌려주는 가변 참조 사용)
+    let blue = scores.entry("파랑").or_insert(0);
+    *blue += 10;
+    println!("파랑: {}", scores["파랑"]);
+
+    scores.remove("초록");
+    println!("초록 있음? {}", scores.contains_key("초록"));
+}</code></pre>
+
+<h3>활용: 단어 개수 세기</h3>
+<p><code>entry</code>의 대표적인 쓰임새가 개수 세기입니다. 처음 보는 단어면 0을 넣고, 이미 있으면 그 값에 1을 더합니다. 이번 주 일요일 복습(단어 빈도 CLI)에서 다시 만나게 될 패턴이니 잘 익혀 두세요.</p>
+<pre><code class="language-rust">use std::collections::HashMap;
+
+fn main() {
+    let text = "사과 바나나 사과 포도 바나나 사과";
+    let mut counts: HashMap&lt;&amp;str, i32&gt; = HashMap::new();
+
+    for word in text.split_whitespace() {
+        let count = counts.entry(word).or_insert(0);
+        *count += 1;
+    }
+
+    for (word, count) in &amp;counts {
+        println!("{}: {}번", word, count);
+    }
+}</code></pre>
+<p>실행해 보면 사과 3번, 바나나 2번, 포도 1번이 나옵니다. 다만 <b>출력 순서는 실행할 때마다 달라질 수 있습니다</b>. HashMap은 순서를 보장하지 않기 때문입니다. 순서가 필요하면 결과를 Vec으로 옮겨 정렬하면 됩니다.</p>
+
+<h3>소유권: 키는 맵으로 이동한다</h3>
+<p>Day 6에서 배운 소유권 규칙은 HashMap에도 그대로 적용됩니다. <code>String</code>처럼 복사(Copy)가 안 되는 값을 <code>insert</code>하면 그 값의 소유권이 맵으로 <b>이동</b>합니다. 반면 조회할 때는 키를 빌려서(<code>&amp;</code>) 넘기므로 원래 변수를 계속 쓸 수 있습니다.</p>
+<pre><code class="language-rust">use std::collections::HashMap;
+
+fn main() {
+    let mut owners = HashMap::new();
+    let name = String::from("현목");
+
+    owners.insert(name, 1); // name의 소유권이 맵으로 이동(move)
+    // println!("{}", name); // 에러: 이미 이동된 값을 쓸 수 없음
+
+    let key = String::from("현목");
+    println!("{:?}", owners.get(&amp;key)); // 빌림(&amp;)으로 조회하면 괜찮음
+
+    let fallback = 0;
+    println!("값: {}", owners.get("없는키").copied().unwrap_or(fallback));
+}</code></pre>
+<p>마지막 줄의 <code>copied()</code>는 <code>Option&lt;&amp;i32&gt;</code>를 <code>Option&lt;i32&gt;</code>로 바꿔 주고, <code>unwrap_or</code>는 <code>None</code>일 때 대신 쓸 값을 정합니다. 값이 복사 가능한 타입(숫자 등)일 때 편리합니다.</p>
+</section>
+<section class="card exercise"><h2>연습 문제</h2>
+<p>1. HashMap에 "국어" 90, "수학" 85, "영어" 95를 넣으세요. 그리고 "수학"과 "과학"의 점수를 <code>get</code>으로 찾아, 있으면 "수학: 85점", 없으면 "과학: 기록 없음"처럼 출력하세요.</p>
+<p>2. <code>"red blue red green blue red"</code>에서 각 단어가 몇 번 나오는지 <code>entry</code>로 세어 출력하세요.</p>
+<details><summary>힌트</summary><p>1번은 <code>for subject in ["수학", "과학"]</code>로 두 과목을 돌면서 <code>match 맵.get(subject)</code>로 <code>Some</code>/<code>None</code>을 나누면 됩니다. 2번은 위 "단어 개수 세기" 예제와 같은 구조입니다. <code>counts.entry(word).or_insert(0)</code>이 돌려준 참조에 <code>*count += 1</code>을 하세요.</p></details></section>
+<section class="card solution"><h2>어제 문제 풀이</h2><details><summary>풀이 보기</summary>
+<p>1번: 첫 값을 기준으로 두고, 더 큰 값을 만나면 바꿉니다.</p>
+<pre><code class="language-rust">fn main() {
+    let v = vec![3, 8, 1, 9, 4];
+    let mut best = v[0];
+    for x in &amp;v {
+        if *x &gt; best {
+            best = *x;
+        }
+    }
+    println!("가장 큰 값: {}", best); // 9
+}</code></pre>
+<p>2번: 빈 Vec에서 시작해 짝수일 때만 push합니다.</p>
+<pre><code class="language-rust">fn main() {
+    let mut evens = Vec::new();
+    for i in 1..=10 {
+        if i % 2 == 0 {
+            evens.push(i);
+        }
+    }
+    println!("{:?}", evens); // [2, 4, 6, 8, 10]
+}</code></pre></details></section>
+<section class="card"><h2>내일 예고</h2><p>Day 16은 에러 처리입니다. 실패할 수 있는 작업을 <code>Result</code>로 표현하고, <code>?</code> 연산자로 에러를 깔끔하게 위로 넘기는 법, 그리고 <code>panic!</code>을 언제 쓰는지 배웁니다. <code>HashMap</code>의 <code>get</code>이 돌려주는 <code>Option</code>과 짝을 이루는 개념입니다.</p></section>
+<nav class="pager"><a href="day-14.html">← Day 14</a><a href="../index.html">전체 목차</a><a href="day-16.html">Day 16 →</a></nav>
+</main><footer>Rust Study · Day 15</footer></body></html>
